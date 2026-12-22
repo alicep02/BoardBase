@@ -1,6 +1,7 @@
 import psycopg2
 import os
 import html
+from datetime import date
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -72,6 +73,11 @@ def get_hoa_data(hoa_code):
 import anthropic
 
 def generate_summary(hoa):
+    today = date.today()
+    study = hoa['last_reserve_study']
+    study_age = f"{(today - study).days / 365.25:.1f} years" if study else "unknown"
+    expired = sum(1 for m in hoa['board'] if m['term_end'] and m['term_end'] < today)
+
     client = anthropic.Anthropic(api_key=os.getenv("ANTHROPIC_API_KEY"))
 
     prompt = f"""
@@ -82,22 +88,25 @@ Look for things like:
 - Missing reserve study or one that is outdated (older than 3 years)
 - Low reserve balance relative to unit count
 - Missing board member emails
+- Board members whose term has ended
 - No vendors on file
 - Missing financial data
 
 HOA Data:
+- Today's date: {today}
 - Name: {hoa['name']}
 - Location: {hoa['city']}, {hoa['state']}
 - Units: {hoa['unit_count']}
 - Monthly Dues: ${hoa['monthly_dues']}
 - Reserve Balance: ${hoa['reserve_balance']}
 - Has Reserve Study: {hoa['has_reserve_study']}
-- Last Reserve Study: {hoa['last_reserve_study']}
+- Last Reserve Study: {hoa['last_reserve_study']} (age: {study_age})
 - Board Members: {len(hoa['board'])}
 - Vendors: {len(hoa['vendors'])}
 - Missing board emails: {sum(1 for m in hoa['board'] if not m['email'])}
+- Board members whose term has ended: {expired}
 
-Write the summary in plain professional English. No bullet points.
+Write the summary in plain professional English. No bullet points, headings or Markdown formatting.
 """
 
     message = client.messages.create(
@@ -122,11 +131,19 @@ def generate_html(hoa, summary):
             return f'<span class="missing">{fallback}</span>'
         return f"{prefix}{value}{suffix}"
 
+    def money(value):
+        return display(None if value is None else f"{value:,.2f}", prefix="$")
+
     # build board table rows
     board_rows = ""
     for member in hoa["board"]:
         email = member["email"] or "—"
-        term_end = str(member["term_end"]) if member["term_end"] else "Active"
+        if not member["term_end"]:
+            term_end = "Active"
+        elif member["term_end"] < date.today():
+            term_end = f'<span class="expired">{member["term_end"]} (expired)</span>'
+        else:
+            term_end = str(member["term_end"])
         board_rows += f"""
         <tr>
             <td>{member['name']}</td>
@@ -176,6 +193,7 @@ def generate_html(hoa, summary):
         td {{ padding: 7px 8px; border-bottom: 1px solid #eee; }}
         tr:hover td {{ background: #f9f9f9; }}
         .missing {{ color: #999; font-style: italic; }}
+        .expired {{ color: #721c24; font-weight: bold; }}
         .summary {{ background: #f0f4ff; border-left: 4px solid #1a1a2e;
                     padding: 14px 18px; margin-top: 10px; font-size: 0.95em; line-height: 1.6; }}
         .badge {{ display: inline-block; padding: 2px 10px; border-radius: 12px;
@@ -196,8 +214,8 @@ def generate_html(hoa, summary):
 
     <h2>Financial Snapshot</h2>
     <div class="grid">
-        <div><span class="label">Monthly Dues:</span> {display(hoa['monthly_dues'], prefix='$')}</div>
-        <div><span class="label">Reserve Balance:</span> {display(hoa['reserve_balance'], prefix='$')}</div>
+        <div><span class="label">Monthly Dues:</span> {money(hoa['monthly_dues'])}</div>
+        <div><span class="label">Reserve Balance:</span> {money(hoa['reserve_balance'])}</div>
         <div><span class="label">Fiscal Year End:</span> {fiscal_year}</div>
         <div><span class="label">Reserve Study:</span>
             <span class="badge {'badge-yes' if hoa['has_reserve_study'] else 'badge-no'}">
