@@ -40,7 +40,7 @@ df['term_end'] = df['term_end'].apply(clean_date)
 df['email'] = df['email'].apply(lambda x: None if pd.isna(x) else str(x).strip())
 
 # convert NaN to NULL
-df = df.where(pd.notnull(df), None)
+df = df.astype(object).where(pd.notna(df), None)  # astype(object) needed on pandas 3
 
 # look up hoa_id for hoa_code
 conn = psycopg2.connect(os.getenv("DATABASE_URL"))

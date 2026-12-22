@@ -33,7 +33,7 @@ for idx, row in df[df['monthly_dues'] == 0].iterrows():         # flags $0
     print(f"FLAG: {row['hoa_code']} has monthly_dues of $0. May be missing data")
 
 month_lookup = {
-    'January': 1, 'Feburary': 2, 'March': 3, 'April': 4,
+    'January': 1, 'February': 2, 'March': 3, 'April': 4,
     'May': 5, 'June': 6, 'July': 7, 'August': 8,
     'September': 9, 'October': 10, 'November': 11, 'December': 12
 }
@@ -115,12 +115,12 @@ df['last_reserve_study'] = df.apply(
 
 def clean_boolean(value):
     if pd.isna(value):
-        return None
+        return False         # blank = no study on file
     return str(value).strip().lower() in ['yes', 'y', 'true', '1']
 
 df['has_reserve_study'] = df['has_reserve_study'].apply(clean_boolean)
 
-df = df.where(pd.notnull(df), None)
+df = df.astype(object).where(pd.notna(df), None)
 df['unit_count'] = df['unit_count'].apply(lambda x: int(x) if pd.notna(x) else None)
 
 import numpy as np
