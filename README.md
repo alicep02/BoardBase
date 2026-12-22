@@ -4,7 +4,7 @@
 
 HOA management data often sits in separate spreadsheets that don't agree with each other. BoardBase cleans three of them, loads them into one PostgreSQL database, and turns each association's records into a one-page report with a short AI summary of possible concerns.
 
-> **All data in this repo is sample data.** The associations, people and vendors are made up, and the contact details are placeholders.
+> **All data in this repo is made up.** The three CSVs are fictional sample files provided by a company for this project. They don't describe real associations, people or vendors.
 
 ## What it does
 
