@@ -40,6 +40,7 @@ for idx, row in df.iterrows():
         deduped[email] = row.copy()
     else:
         merged = deduped[email].copy()
+        earlier_name = merged['vendor_name']
         if len(row['vendor_name']) > len(merged['vendor_name']):   # keep longer name
             merged['vendor_name'] = row['vendor_name']
         for col in ['trade', 'phone', 'service_area']:              # keep first non-blank value
@@ -48,7 +49,7 @@ for idx, row in df.iterrows():
         merged['coi_on_file'] = bool(merged['coi_on_file'] or row['coi_on_file'])  # COI on file if either row has it
         merged['serves_hoa_codes'] = str(merged['serves_hoa_codes']) + '; ' + str(row['serves_hoa_codes'])
         deduped[email] = merged
-        print(f"FLAG: Merged duplicate vendor '{row['vendor_name']}' into '{deduped[email]['vendor_name']}'")
+        print(f"FLAG: Merged duplicate vendors '{earlier_name}' and '{row['vendor_name']}' as '{merged['vendor_name']}'")
 
 df_clean = pd.DataFrame(deduped.values()).reset_index(drop=True)
 print(f"Vendors after deduplication: {len(df_clean)}")
@@ -79,12 +80,12 @@ for idx, row in df_clean.iterrows():
     print(f"Inserted vendor: {row['vendor_name']}")
 
     # parse serves_hoa_codes and insert join rows
-    codes_raw = str(row['serves_hoa_codes'])
-    if codes_raw.lower() == 'nan':
+    if row['serves_hoa_codes'] is None:
         print(f"  → Prospect, no HOA relationships")
         continue
 
-    codes = [c.strip() for c in codes_raw.split(';') if c.strip().lower() != 'nan']
+    # 'nan' can still appear inside merged strings like "SR-01; nan"
+    codes = [c.strip() for c in str(row['serves_hoa_codes']).split(';') if c.strip().lower() != 'nan']
     for code in codes:
         hoa_id = hoa_lookup.get(code)
         if hoa_id is None:
