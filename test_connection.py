@@ -4,7 +4,8 @@ import psycopg2
 
 load_dotenv()
 
-print("DATABASE_URL:", os.getenv("DATABASE_URL"))
+if not os.getenv("DATABASE_URL"):
+    raise SystemExit("DATABASE_URL is not set. Add it to your .env file.")
 
 conn = psycopg2.connect(os.getenv("DATABASE_URL"))
 print("Connected successfully!")

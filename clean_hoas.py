@@ -33,7 +33,7 @@ for idx, row in df[df['monthly_dues'] == 0].iterrows():         # flags $0
     print(f"FLAG: {row['hoa_code']} has monthly_dues of $0. May be missing data")
 
 month_lookup = {
-    'January': 1, 'Feburary': 2, 'March': 3, 'April': 4,
+    'January': 1, 'February': 2, 'March': 3, 'April': 4,
     'May': 5, 'June': 6, 'July': 7, 'August': 8,
     'September': 9, 'October': 10, 'November': 11, 'December': 12
 }
