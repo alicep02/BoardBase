@@ -1,5 +1,6 @@
 import psycopg2
 import os
+import html
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -107,6 +108,14 @@ Write the summary in plain professional English. No bullet points.
     return message.content[0].text
 
 def generate_html(hoa, summary):
+    # escape text from the database and the AI so it can't inject HTML
+    def esc(d):
+        return {k: html.escape(v) if isinstance(v, str) else v for k, v in d.items()}
+    hoa = esc(hoa)
+    hoa["board"] = [esc(m) for m in hoa["board"]]
+    hoa["vendors"] = [esc(v) for v in hoa["vendors"]]
+    summary = html.escape(summary)
+
     # helper to show NULL values
     def display(value, prefix="", suffix="", fallback="Not on file"):
         if value is None:
@@ -149,7 +158,7 @@ def generate_html(hoa, summary):
     }
     fiscal_year = month_names.get(hoa["fiscal_year_end"], "Not on file")
 
-    html = f"""<!DOCTYPE html>
+    page = f"""<!DOCTYPE html>
 <html>
 <head>
     <meta charset="UTF-8">
@@ -214,7 +223,7 @@ def generate_html(hoa, summary):
     <div class="summary">{summary}</div>
 </body>
 </html>"""
-    return html
+    return page
 
 if __name__ == "__main__":
     hoa_code = input("Enter HOA code (e.g. SR-01): ").strip().upper()

@@ -37,28 +37,24 @@ deduped = {}
 for idx, row in df.iterrows():
     email = row['email']
     if email not in deduped:
-        deduped[email] = row
+        deduped[email] = row.copy()
     else:
-        existing_name = deduped[email]['vendor_name']
-        new_name = row['vendor_name']
-        # keep longer name
-        if len(new_name) > len(existing_name):
-            # keep new name but merge serves_hoa_codes
-            merged_codes = str(deduped[email]['serves_hoa_codes']) + '; ' + str(row['serves_hoa_codes'])
-            deduped[email] = row
-            deduped[email] = deduped[email].copy()
-            deduped[email]['serves_hoa_codes'] = merged_codes
-        else:
-            # keep existing name but merge serves_hoa_codes
-            existing = deduped[email].copy()
-            existing_codes = str(existing['serves_hoa_codes'])
-            new_codes = str(row['serves_hoa_codes'])
-            existing['serves_hoa_codes'] = existing_codes + '; ' + new_codes
-            deduped[email] = existing
+        merged = deduped[email].copy()
+        if len(row['vendor_name']) > len(merged['vendor_name']):   # keep longer name
+            merged['vendor_name'] = row['vendor_name']
+        for col in ['trade', 'phone', 'service_area']:              # keep first non-blank value
+            if pd.isna(merged[col]):
+                merged[col] = row[col]
+        merged['coi_on_file'] = bool(merged['coi_on_file'] or row['coi_on_file'])  # COI on file if either row has it
+        merged['serves_hoa_codes'] = str(merged['serves_hoa_codes']) + '; ' + str(row['serves_hoa_codes'])
+        deduped[email] = merged
         print(f"FLAG: Merged duplicate vendor '{row['vendor_name']}' into '{deduped[email]['vendor_name']}'")
 
 df_clean = pd.DataFrame(deduped.values()).reset_index(drop=True)
 print(f"Vendors after deduplication: {len(df_clean)}")
+
+# blanks -> None so they load as NULL, not NaN (astype(object) needed on pandas 3)
+df_clean = df_clean.astype(object).where(pd.notna(df_clean), None)
 
 conn = psycopg2.connect(os.getenv("DATABASE_URL"))
 cursor = conn.cursor()
@@ -73,7 +69,7 @@ for idx, row in df_clean.iterrows():
         RETURNING id
     """, (
         row['vendor_name'],
-        None if pd.isna(row['trade']) else row['trade'],
+        row['trade'],
         row['phone'],
         row['email'],
         row['coi_on_file'],

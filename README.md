@@ -27,7 +27,7 @@ The summary prompt asks Claude to look for missing or outdated reserve studies (
 ## Design decisions
 
 - **Unclear values are flagged, not guessed.** A reserve balance of "TBD" is stored as empty and printed as a flag, so it isn't mistaken for zero.
-- **Vendors are matched by email.** The same company appears under slightly different names, such as "Reliable Electric" and "Reliable Electrical Services". Matching by email merges them and keeps every association they serve.
+- **Vendors are matched by email.** The same company appears under slightly different names, such as "Reliable Electric" and "Reliable Electrical Services". Matching by email merges them, keeps every association they serve, and counts the COI as on file if either record has it.
 - **Vendors and associations are many-to-many.** One vendor can serve several associations, so a join table links them.
 - **The facts come from the database.** Tables in the report are filled by SQL. AI writes only the summary, which a person should check.
 
@@ -50,7 +50,7 @@ cp .env.example .env        # then fill in DATABASE_URL and ANTHROPIC_API_KEY
 python test_connection.py
 ```
 
-Create the tables by running `schema.sql` in the Supabase SQL Editor, or with `psql "<your connection string>" -f schema.sql`. Then load the data in this order:
+Create the tables by running `schema.sql` in the Supabase SQL Editor, or with `psql "<your connection string>" -f schema.sql`. Connect the scripts as the same role that created the tables (on Supabase, `postgres`): row-level security is on with no policies, so other roles can't read or write. Then load the data in this order:
 
 ```bash
 python clean_hoas.py

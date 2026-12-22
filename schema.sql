@@ -11,7 +11,7 @@ create table associations (
     fiscal_year_end    integer check (fiscal_year_end between 1 and 12),
     reserve_balance    numeric(12, 2) check (reserve_balance >= 0),
     last_reserve_study date,
-    has_reserve_study  boolean default false,
+    has_reserve_study  boolean not null default false,
     board_email        text
 );
 

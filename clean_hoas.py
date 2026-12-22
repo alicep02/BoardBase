@@ -115,12 +115,12 @@ df['last_reserve_study'] = df.apply(
 
 def clean_boolean(value):
     if pd.isna(value):
-        return None
+        return False         # blank = no study on file
     return str(value).strip().lower() in ['yes', 'y', 'true', '1']
 
 df['has_reserve_study'] = df['has_reserve_study'].apply(clean_boolean)
 
-df = df.where(pd.notnull(df), None)
+df = df.astype(object).where(pd.notna(df), None)
 df['unit_count'] = df['unit_count'].apply(lambda x: int(x) if pd.notna(x) else None)
 
 import numpy as np
